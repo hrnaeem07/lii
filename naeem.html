@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Styled CRUD Dashboard</title>
+
+<style>
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #f5f7fb;
+  margin: 0;
+}
+
+/* Header */
+header {
+  background: #2f3542;
+  color: white;
+  padding: 15px;
+  text-align: center;
+}
+
+/* Container */
+.container {
+  max-width: 1000px;
+  margin: 20px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+}
+
+/* Form */
+form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+input {
+  padding: 10px;
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #1e90ff;
+  color: white;
+}
+
+.edit {
+  background: #ffa502;
+  color: white;
+}
+
+.delete {
+  background: #ff4757;
+  color: white;
+}
+
+/* Search */
+.search {
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #f1f3f6;
+  text-align: left;
+}
+
+tr:hover {
+  background: #f9fafc;
+}
+
+/* Status */
+.status {
+  font-size: 13px;
+  color: green;
+  margin-bottom: 10px;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+    <h1>Naeem khan   24CA2050</h1>
+  <h2>User Management Dashboard</h2>
+</header>
+
+<div class="container">
+
+  <div class="status" id="statusMsg"></div>
+
+  <!-- Form -->
+  <form id="form">
+    <input id="name" placeholder="Enter name" required>
+    <input id="email" placeholder="Enter email" required>
+    <button class="primary">Add User</button>
+  </form>
+
+  <!-- Search -->
+  <input class="search" id="search" placeholder="Search users...">
+
+  <!-- Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th width="180">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+
+</div>
+
+<script>
+const API = "https://jsonplaceholder.typicode.com/users";
+
+let users = [];
+let editId = null;
+
+// Load users
+async function loadUsers() {
+  const res = await fetch(API);
+  users = await res.json();
+  render(users);
+}
+
+// Render table
+function render(data) {
+  const table = document.getElementById("table");
+  table.innerHTML = "";
+
+  data.forEach(u => {
+    table.innerHTML += `
+      <tr>
+        <td>${u.id}</td>
+        <td>
+          ${editId === u.id
+            ? `<input value="${u.name}" id="editName${u.id}">`
+            : u.name}
+        </td>
+        <td>
+          ${editId === u.id
+            ? `<input value="${u.email}" id="editEmail${u.id}">`
+            : u.email}
+        </td>
+        <td>
+          ${editId === u.id
+            ? `
+              <button onclick="update(${u.id})" class="primary">Save</button>
+              <button onclick="cancel()">Cancel</button>
+            `
+            : `
+              <button onclick="edit(${u.id})" class="edit">Edit</button>
+              <button onclick="remove(${u.id})" class="delete">Delete</button>
+            `}
+        </td>
+      </tr>
+    `;
+  });
+}
+
+// Create
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  await fetch(API, {
+    method: "POST",
+    body: JSON.stringify({
+      name: name.value,
+      email: email.value
+    }),
+    headers: { "Content-Type": "application/json" }
+  });
+
+  showStatus("User added successfully");
+  form.reset();
+  loadUsers();
+});
+
+// Edit mode
+function edit(id) {
+  editId = id;
+  render(users);
+}
+
+// Cancel edit
+function cancel() {
+  editId = null;
+  render(users);
+}
+
+// Update
+async function update(id) {
+  const newName = document.getElementById(`editName${id}`).value;
+  const newEmail = document.getElementById(`editEmail${id}`).value;
+
+  await fetch(`${API}/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ name: newName, email: newEmail }),
+    headers: { "Content-Type": "application/json" }
+  });
+
+  editId = null;
+  showStatus("User updated");
+  loadUsers();
+}
+
+// Delete
+async function remove(id) {
+  await fetch(`${API}/${id}`, { method: "DELETE" });
+  showStatus("User deleted");
+  loadUsers();
+}
+
+// Search
+search.addEventListener("input", e => {
+  const val = e.target.value.toLowerCase();
+  const filtered = users.filter(u =>
+    u.name.toLowerCase().includes(val)
+  );
+  render(filtered);
+});
+
+// Status message
+function showStatus(msg) {
+  statusMsg.innerText = msg;
+  setTimeout(() => statusMsg.innerText = "", 2000);
+}
+
+// Init
+loadUsers();
+</script>
+
+</body>
+</html>
